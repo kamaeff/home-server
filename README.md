@@ -20,6 +20,10 @@ External data like music library or file sharing folder can be placed outside of
 
 Every service can contain its own set of `.env` files. These files are represented as `*.env.example` files in the repo. Example files contain no secret info. They are copied to `*.env` files and populated with secret data during set up process. `*.env.example` files can contain persistent configuration that is not secret.
 
+Imo the biggest downside of using tona of someone else's images in docker is that they all are built on top of different base layers and that inflates amount of storage used.  
+Anyway atm storage isn't a big issue for me, but the convenience and level of isolation docker provides are nice.  
+Another downside is that because of that convenience you kinda stop learning Linux system tools and stuff like FHS. 
+
 ### common services
 There are common services:
 - caddy for reverse proxy
