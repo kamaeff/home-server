@@ -15,6 +15,7 @@ services:
       - "${MUSIC_ROOT_PATH:?}/explore:/music-explore:ro"
     environment:
       # - ND_LOGLEVEL=debug
+      - ND_JELLYFIN_ENABLED=true
       - ND_PLUGINS_ENABLED=true
       - ND_PLUGINS_AUTORELOAD=true
       - ND_AGENTS=audiomuseai,deezer,lastfm,listenbrainz

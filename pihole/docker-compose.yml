@@ -7,8 +7,9 @@ services:
       - pihole
     ports:
       # DNS Ports
-      - "53:53/tcp"
-      - "53:53/udp"
+      # explicitly bind to the IP address to stop conflicting with qemu
+      - "192.168.31.227:53:53/tcp"
+      - "192.168.31.227:53:53/udp"
     expose:
       - "80"
     env_file:

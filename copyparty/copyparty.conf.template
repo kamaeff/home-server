@@ -78,7 +78,8 @@
   gsel
   ui-filesz: 4c
   rcm: yy
-  glang
+#  glang    # this bugs someone's mobile chrome
+  lang: eng
   nsort
   qdel: 2
   theme: 2
@@ -87,6 +88,7 @@
   dl-list: 1
   ups-who: 1
   th-x3: fy
+  dothidden
 
 [accounts]
   ${USER1NAME}:${USER1PASS}
