@@ -1,0 +1,15 @@
+services:
+  ps4autojb:
+    build: ./build
+    container_name: ps4autojb
+    init: true
+    restart: always
+    user: "1000:1000"
+    network_mode: host
+    volumes:
+      - "${APP_DATA:?}/ps4autojb/:/.pyremoteplay/"
+    environment:
+      - "PS4_IP=192.168.31.125"
+      - "RP_USER=VueUser"
+      - "JB_APPLICATION=Vue"
+      - "PYTHONUNBUFFERED=1"
