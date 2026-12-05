@@ -17,8 +17,13 @@ if not PS4_IP:
 profiles = RPDevice.get_profiles('/.pyremoteplay/.profile.json')
 if not profiles.usernames:
     raise ValueError('No profiles in pyremoteplay. Create new by running pyremoteplay --register <PS4_IP>')
-USERNAME = os.getenv('RP_USER') or profiles.usernames[0]
+USERNAME = os.getenv('RP_USER', profiles.usernames[0])
 JB_APPLICATION = os.getenv('JB_APPLICATION') or 'Internet Browser'
+try:
+    GH_PING_TIMEOUT = int(os.getenv('GH_PING_TIMEOUT', '25'))
+except ValueError:
+    GH_PING_TIMEOUT = 25
+REBOOT_ON_JB_FAIL = os.getenv('REBOOT_ON_JB_FAIL', '').strip().lower() in ('true', '1')
 
 
 async def main():
@@ -87,12 +92,8 @@ async def run_jb(d: 'MyDevice'):
     if not d.create_session(USERNAME, profiles=profiles):
         print('failed to create session')
         return False
-    attempts = 0
+    start = time()
     while True:
-        if attempts > 5:
-            print('failed to device.connect()')
-            print('retries exceeded')
-            return False
         try:
             if await d.connect():
                 break
@@ -101,8 +102,11 @@ async def run_jb(d: 'MyDevice'):
         except requests.exceptions.ConnectionError as e:
             print(f'device.connect() failed fith error:\n{e}')
             print('retrying')
-        attempts += 1
-        await asyncio.sleep(1)
+        if time() - start > 10:
+            print('failed to device.connect()')
+            print('timeout exceeded')
+            return False
+        await asyncio.sleep(0.5)
 
     print("waiting for session")
     if not await d.async_wait_for_session(3):
@@ -126,12 +130,25 @@ async def run_jb(d: 'MyDevice'):
     # run browser
     await d.spam([0.5, 'down', 'cross', 'cross'], delay=0.16)
     print('done doing things')
-    if not await ping_goldhen(1, 25, 'finaly suces :)', 'stil not suces :('):
+    if not await ping_goldhen(1, GH_PING_TIMEOUT, 'finaly suces :)', 'stil not suces :('):
         print("couln't ping goldhen; that may be an error; or not")
+        if REBOOT_ON_JB_FAIL:
+            print('rebooting to try again')
+            await reboot(d)
         return False
     print('successfully pinged goldhen congratulations')
     d.go_home()
     return True
+
+async def reboot(d: 'MyDevice'):
+    """
+    Opens Quick Menu and goes to Power > Reboot.
+    It is not reliable, depends on Quick Menu settings but I don't care at this point.
+    More reliable but slow way is to go home, go up twice, all the way right to the Power on home screen
+    But it's slow
+    """
+    await d.tap('ps', hold=1, delay=0.2)
+    await d.spam('right', 'down', 'down', 'cross')
 
 
 async def ping_goldhen(interval, timeout, success_message=None, fail_message=None):

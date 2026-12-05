@@ -5,11 +5,14 @@ services:
     init: true
     restart: always
     user: "1000:1000"
-    network_mode: host
+    ports:
+      - "9303:9303/udp"
     volumes:
       - "${APP_DATA:?}/ps4autojb/:/.pyremoteplay/"
     environment:
       - "PS4_IP=192.168.31.125"
       - "RP_USER=VueUser"
       - "JB_APPLICATION=Vue"
+      - "GH_PING_TIMEOUT=25"
+      - "REBOOT_ON_JB_FAIL=true"
       - "PYTHONUNBUFFERED=1"
