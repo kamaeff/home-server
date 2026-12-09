@@ -1,8 +1,6 @@
 FROM rclone/rclone:latest
 
-RUN apk update
-# RUN apk add busybox-extras
-RUN apk add curl
+RUN apk add --no-cache curl gpg gpg-agent
 
 COPY rclone.conf.example /rclone.conf.example
 COPY entrypoint.sh /entrypoint.sh

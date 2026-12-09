@@ -4,6 +4,9 @@ set -e
 # https://stackoverflow.com/questions/27771781/how-can-i-access-docker-set-environment-variables-from-a-cron-job
 printenv >> /etc/environment
 
+# initialize gpg (idc about keys but gpg requires them just to start even when running symmetric encryption)
+gpg --list-keys
+
 # setting default config if config is not set
 if ! [ -f "/config/rclone/rclone.conf" ]; then
     cp "/rclone.conf.example" "/config/rclone/rclone.conf"

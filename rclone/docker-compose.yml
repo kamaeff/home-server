@@ -8,10 +8,13 @@ services:
       - ./crontab:/crontab:ro
       - ./cron-scripts:/cron-scripts:ro
 
-      - ${APP_DATA:?APP_DATA not set}/rclone/config/:/config/rclone/
+      - ${APP_DATA:?}/rclone/config/:/config/rclone/
 
-      - ${APP_DATA:?APP_DATA not set}/vw/backup:/vaultwarden:ro
+      - ${APP_DATA:?}/vw/backup:/vaultwarden:ro
+      - ${BACKUP_PATH:?}/home-server:/borg:ro
 
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
+    tmpfs:
+      - /tmp
     env_file: rclone.env
