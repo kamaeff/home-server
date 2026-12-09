@@ -9,11 +9,12 @@ services:
       - ./crontab:/crontab:ro
       - ./cron-scripts:/cron-scripts:ro
       # borg config and cache
-      - ${APP_DATA:?APP_DATA not set}/borg/config:/root/.config/borg
-      - ${APP_DATA:?APP_DATA not set}/borg/cache:/root/.cache/borg
+      - ${APP_DATA:?}/borg/config:/root/.config/borg
+      - ${APP_DATA:?}/borg/cache:/root/.cache/borg
       # data to back up
-      - ${APP_DATA:?APP_DATA not set}:/app-data:ro
-      - ${FILESHARE_PATH:?FILESHARE_PATH not set}:/fileshare:ro
+      - ${APP_DATA:?}:/app-data:ro
+      - ${FILESHARE_PATH:?}:/fileshare:ro
+      - ${FILESHARE_PATH:?}/.borg:/fileshare/.borg
       # backup location
       - ${BACKUP_PATH:?BACKUP_PATH not set}:/backups
       # system

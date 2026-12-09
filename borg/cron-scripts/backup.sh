@@ -2,10 +2,14 @@
 
 set -e
 
+# list files to be able to redownload easily obtainable stuff without backing up the stuff itself
+tree /fileshare > /fileshare/.borg/.fileshare-tree || echo 'Failed to save fileshare tree; continuing anyway' >&2
+
 borg create -v --stats '/backups/home-server::app-data-{utcnow}' \
     --exclude='/app-data/vw' \
     --exclude='/app-data/borg/cache' \
     --exclude='/app-data/transmission' \
+    --exclude='/app-data/flood' \
     --exclude='/app-data/picard' \
     --exclude='/app-data/slskd' \
     --exclude='/app-data/caddy' \
@@ -17,6 +21,8 @@ borg create -v --stats '/backups/home-server::app-data-{utcnow}' \
     --exclude='/app-data/immich/library/thumbs' \
     --exclude='/app-data/navidrome/cache' \
     --exclude='/app-data/explo' \
+    --exclude='/app-data/photon' \
+    --exclude='/app-data/arpeggi-tmp-navidrome' \
     -- /app-data
 
 [ -n "${FILESHARE_SUBPATH_1}" ]
@@ -28,6 +34,8 @@ borg create -v --stats '/backups/home-server::fileshare-{utcnow}' \
     --exclude="/fileshare/${FILESHARE_SUBPATH_1}/music/staging" \
     --exclude="/fileshare/${FILESHARE_SUBPATH_1}/music/explore" \
     --exclude="/fileshare/${FILESHARE_SUBPATH_2}/ФИЛЬМЫ И СЕРИАЛЫ/" \
+    --exclude="/fileshare/public/ps4/linux/distro" \
+    --exclude="/fileshare/share/android-rom" \
     -- /fileshare
 
 
