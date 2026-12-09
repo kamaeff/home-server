@@ -6,6 +6,7 @@ import os
 from collections import deque
 from enum import IntEnum
 from time import time
+
 import requests
 from pyremoteplay import RPDevice
 
@@ -18,11 +19,15 @@ profiles = RPDevice.get_profiles('/.pyremoteplay/.profile.json')
 if not profiles.usernames:
     raise ValueError('No profiles in pyremoteplay. Create new by running pyremoteplay --register <PS4_IP>')
 USERNAME = os.getenv('RP_USER', profiles.usernames[0])
-JB_APPLICATION = os.getenv('JB_APPLICATION') or 'Internet Browser'
+JB_APPLICATION = os.getenv('JB_APPLICATION', 'Internet Browser')
 try:
     GH_PING_TIMEOUT = int(os.getenv('GH_PING_TIMEOUT', '25'))
 except ValueError:
     GH_PING_TIMEOUT = 25
+try:
+    CONNECT_RETRY_TIMEOUT = int(os.getenv('CONNECT_RETRY_TIMEOUT', '20'))
+except ValueError:
+    CONNECT_RETRY_TIMEOUT = 20
 REBOOT_ON_JB_FAIL = os.getenv('REBOOT_ON_JB_FAIL', '').strip().lower() in ('true', '1')
 
 
@@ -48,7 +53,7 @@ async def main():
         status_start_time = now
 
         if next_status != Status.online or last_status != Status.offline:
-            print("Not 'offline > online'. Doing nothing.")
+            print("Not '... > offline > online'. Doing nothing.")
             continue
 
         # starting  here we're handling transition from last_status=offline to next_status=online
@@ -87,7 +92,8 @@ async def run_jb(d: 'MyDevice'):
         print('Already jailbroken!')
         return True
     if d.app_id:
-        print(f'Device is running application {d.app_id}: {d.app_id}; skipping')
+        app_str = f'{d.app_id}: {d.app_name}' if d.app_name else d.app_id
+        print(f'Device is running application {app_str}; skipping')
         return False
     if not d.create_session(USERNAME, profiles=profiles):
         print('failed to create session')
@@ -98,13 +104,14 @@ async def run_jb(d: 'MyDevice'):
             if await d.connect():
                 break
             else:
-                print('device.connect() failed; retrying')
+                print('device.connect() failed')
+                print(f'retrying for {CONNECT_RETRY_TIMEOUT=} seconds')
         except requests.exceptions.ConnectionError as e:
             print(f'device.connect() failed fith error:\n{e}')
-            print('retrying')
-        if time() - start > 10:
+            print(f'retrying for {CONNECT_RETRY_TIMEOUT=} seconds')
+        if time() - start > CONNECT_RETRY_TIMEOUT:
             print('failed to device.connect()')
-            print('timeout exceeded')
+            print(f'timeout ({CONNECT_RETRY_TIMEOUT=}) exceeded')
             return False
         await asyncio.sleep(0.5)
 
@@ -117,17 +124,17 @@ async def run_jb(d: 'MyDevice'):
 
     d.session.enable_keyboard()
     # without this sleep and warmup few initial events may pile up in queue
-    # plus sometimes session starts before the home pages becoms interactive
+    # plus sometimes session starts before the home page becoms interactive
     await d.spam(3, ['right'] * 5, 0.3)
 
     # open library and go to search
     await d.spam(['r1', 'cross', 1, 'up', 0.1, 'cross', 1], hold=0.2, delay=0.6)
 
-    # search for internet browser
+    # search for Internet Browser or Vue
     await d.async_send_text(JB_APPLICATION)
     await asyncio.sleep(1)
 
-    # run browser
+    # run browser/vue
     await d.spam([0.5, 'down', 'cross', 'cross'], delay=0.16)
     print('done doing things')
     if not await ping_goldhen(1, GH_PING_TIMEOUT, 'finaly suces :)', 'stil not suces :('):
