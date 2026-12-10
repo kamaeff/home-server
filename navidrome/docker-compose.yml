@@ -10,11 +10,11 @@ services:
       - "4533"
     volumes:
       - "${APP_DATA:?}/navidrome:/data"
-      - "${MUSIC_ROOT_PATH:?}/library:/music:ro"
-      - "${MUSIC_ROOT_PATH:?}/staging:/music-staging:ro"
-      - "${MUSIC_ROOT_PATH:?}/explore:/music-explore:ro"
+      - "${MUSIC_ROOT_PATH:?}:/music:ro"
     environment:
       # - ND_LOGLEVEL=debug
+      # default library (id=1)
+      - ND_MUSICFOLDER=/music/library
       - ND_JELLYFIN_ENABLED=true
       - ND_PLUGINS_ENABLED=true
       - ND_PLUGINS_AUTORELOAD=true
