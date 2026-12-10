@@ -15,6 +15,7 @@ services:
       - ${APP_DATA:?}:/app-data:ro
       - ${FILESHARE_PATH:?}:/fileshare:ro
       - ${FILESHARE_PATH:?}/.borg:/fileshare/.borg
+      - ${THIS_PATH:?}:/git-repo-with-envs
       # backup location
       - ${BACKUP_PATH:?BACKUP_PATH not set}:/backups
       # system

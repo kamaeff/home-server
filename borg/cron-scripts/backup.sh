@@ -38,8 +38,11 @@ borg create -v --stats '/backups/home-server::fileshare-{utcnow}' \
     --exclude="/fileshare/share/android-rom" \
     -- /fileshare
 
+borg create -v --stats '/backups/home-server::git-repo-with-envs-{utcnow}' \
+    -- /git-repo-with-envs
 
 borg prune -v --stats --list --keep-daily=7 --keep-weekly=4 --keep-monthly=3 --glob-archives='app-data-*' /backups/home-server
 borg prune -v --stats --list --keep-daily=7 --keep-weekly=4 --keep-monthly=3 --glob-archives='fileshare-*' /backups/home-server
+borg prune -v --stats --list --keep-daily=7 --keep-weekly=4 --keep-monthly=3 --glob-archives='git-repo-with-envs-*' /backups/home-server
 
 curl -m 10 --retry 5 "${HEALTHCHECKS_URL_BORG_LOCAL_BACKUP}"
