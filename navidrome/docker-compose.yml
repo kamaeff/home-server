@@ -46,14 +46,14 @@ services:
 
 # I wanted to develop my own solution to retrieve ListenBrainz recommendations
 # leveraging existing octo-fiesta downloading capabilities.
-# It would be called octo-explore. 
+# It would be called octo-explore.
 # ATM I'm looking for a job and have no time and mental capacity for development.
 # That's why I decided to use Explo.
 # And also I made some calculations. According to them
 # explo would kill my NVMe drive in at least 300 years. I think that
 # it is more than acceptable.
   explo:
-    image: ghcr.io/lumepart/explo:v1.1.2 # please please please read the relase notes
+    image: ghcr.io/lumepart/explo:v1.2.0 # please please please read the relase notes
     restart: always
     container_name: explo
     env_file:
@@ -64,8 +64,9 @@ services:
     expose:
       - "7288"
     volumes:
-      - "./explo.env:/opt/explo/.env:ro"
+      # - "./explo.env:/opt/explo/.env:ro"
       - "${APP_DATA:?}/explo/config:/opt/explo/config"
+      - "${APP_DATA:?}/explo/.env:/opt/explo/.env"
       - "${MUSIC_ROOT_PATH:?}/explore/explo:/data/"
       - "${MUSIC_ROOT_PATH:?}/staging/slskd:/slskd/"
     tmpfs:
