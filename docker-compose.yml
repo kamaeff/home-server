@@ -79,6 +79,10 @@ networks:
       config:
         - subnet: 10.0.1.0/24
   navidrome:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.2.0/24
   audiomuse-back:
   picard:
   slskd:
@@ -102,3 +106,6 @@ networks:
 
 
   arpeggi-tmp-navidrome:
+    ipam:
+      config:
+        - subnet: 10.255.255.0/24

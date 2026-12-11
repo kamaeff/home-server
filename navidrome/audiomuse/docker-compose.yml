@@ -52,4 +52,3 @@ services:
 #    deploy:
 #      mode: replicated
 #      replicas: 2
-

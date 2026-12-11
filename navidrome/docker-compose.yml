@@ -1,6 +1,6 @@
 services:
   navidrome:
-    image: deluan/navidrome:latest
+    image: navidrome/navidrome:0.65.0
     container_name: navidrome
     user: 1000:1000 # should be owner of volumes
     restart: always
@@ -25,6 +25,7 @@ services:
       - ND_SHAREURL=https://music.${PERSONAL_DOMAIN:?}
       - ND_PID_ALBUM=albumartistid,album,albumversion,releasedate
       - ND_LISTENBRAINZ_BASEURL=https://lb-proxy.${SERVICE_DOMAIN:?SERVICE_DOMAIN not set}/1/
+      - ND_EXTAUTH_TRUSTEDSOURCES=10.0.2.0/24
 
   navidrome-octo-fiesta:
 #     # 415198f is releases/v0.6

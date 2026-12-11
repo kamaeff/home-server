@@ -1,6 +1,6 @@
 services:
   arpeggi-tmp-navidrome:
-    image: deluan/navidrome:latest
+    image: navidrome/navidrome:0.65.0
     container_name: arpeggi-tmp-navidrome
     user: 1000:1000 # should be owner of volumes
     restart: always
@@ -17,6 +17,7 @@ services:
       - ND_ENABLEINSIGHTSCOLLECTOR=false
       - ND_ENABLESHARING=false
       - ND_PID_ALBUM=albumartistid,album,albumversion,releasedate
+      - ND_EXTAUTH_TRUSTEDSOURCES=10.255.255.0/24
 
   arpeggi-tmp-octo-fiesta:
 #     # 415198f is releases/v0.6
