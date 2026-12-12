@@ -1,0 +1,113 @@
+#!/bin/sh
+
+exec >/proc/1/fd/1 2>/proc/1/fd/2
+
+readargs() {
+    if [ "$#" -eq 0 ]; then
+        err "no arguments provided; quitting..."
+        exit 1
+    fi
+
+    cmd=
+    ping=
+    startping=true
+    failping=true
+    unset cmdargs
+
+
+    for arg; do
+        case "$arg" in
+            --ping=*) ping="https://hc-ping.com/${arg#*=}" ;;
+            --lock=*) lockfile="/tmp/backups-run-job/${arg#*=}.lock" ;;
+            --nostartping) startping= ;;
+            --nofailping) failping= ;;
+            --args=*) cmdargs="${arg#*=}" ;;
+            *) cmd="${arg}"; break ;;
+        esac
+    done
+    [ -z "$lockfile" ] && lockfile="/tmp/backups-run-job/$(echo -n "$cmd" | sha256sum | cut -F1).lock"
+    if [ -z "$cmd" ]; then
+        err "no command provided"
+        exit 1
+    fi
+}
+
+me="$(basename "$0")"
+pidcolor="$(( $$ / 5 % 2 * 60 + 32 + $$ % 5 ))"
+info() {
+    echo -e "\e[0;${pidcolor}m[I] $me($$):\e[0m $*"
+}
+err() {
+    echo -e "\e[1;91m[E]\e[0m \e[1;4;${pidcolor}m$me($$)\e[0;1;${pidcolor}m:\e[0m $*" >&2
+}
+eachline() {
+    while IFS= read -r line; do
+        "$1" "$line"
+    done
+}
+
+
+readargs "$@"
+info
+info "launched at $(date -Im)"
+info "cmd=$cmd"
+info "cmdargs=$cmdargs"
+info "ping=$ping startping=$startping failping=$failping"
+info "lockfile=$lockfile"
+
+exec 100>"$lockfile" || {
+    err "failed to acquire lock $lockfile"
+    exit 1
+}
+flock -n 100 || {
+    err "failed to acquire lock $lockfile"
+    exit 1
+}
+
+
+if [ -n "$ping" ] && [ -n "$startping" ]; then
+    info "sending /start ping for command '$cmd'"
+    curl -fsSL -m 2 --retry-max-time 10 --retry 5 "$ping/start" >/dev/null
+fi
+
+
+stdout="$(mktemp -u)"
+stderr="$(mktemp -u)"
+mkfifo "$stdout" "$stderr"
+eachline info <"$stdout" &
+eachline err <"$stderr" &
+if [ -x "$cmd" ]; then
+    if [ "${cmdargs+set}" = 'set' ]; then
+        printf '%s' "$cmdargs" | xargs "$cmd"
+    else
+        "$cmd"
+    fi
+elif [ -f "$cmd" ]; then
+    if [ "${cmdargs+set}" = 'set' ]; then
+        printf '%s' "$cmdargs" | xargs /bin/sh "$cmd"
+    else
+        /bin/sh "$cmd"
+    fi
+else
+    if [ "${cmdargs+set}" = 'set' ]; then
+        printf '%s' "$cmdargs" | xargs /bin/sh -c "$cmd" --
+    else
+        /bin/sh -c "$cmd"
+    fi
+fi >"$stdout" 2>"$stderr"
+result="$?"
+wait
+
+info "command '$cmd' returned $result"
+
+if [ -n "$ping" ] && { [ "$result" -eq 0 ] || [ -n "$failping" ]; }; then
+    info "sending /$result ping for '$cmd'"
+    if curl -fsSL -m 10 --retry 5 "$ping/$result" >/dev/null; then
+        info "Pinged successfully"
+    else
+        err "Failed to ping"
+    fi
+fi
+info "finished at $(date -Im)"
+info
+exit $result

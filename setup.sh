@@ -9,7 +9,7 @@ function main {
 
     yes_or_no "Create .env files?" &&
     create_env_files
-    
+
     yes_or_no "Build and pull docker images?" &&
     docker_update
 
@@ -59,7 +59,7 @@ function docker_update {
 }
 
 function setup_rclone {
-    docker compose run --rm rclone config
+    docker compose run --rm backups rclone-config
 }
 
 function setup_caddy {
@@ -75,7 +75,7 @@ function yes_or_no {
     while true; do
         read -p "$* [y/n]: " yn
         case $yn in
-            [Yy]*) return 0  ;;  
+            [Yy]*) return 0  ;;
             [Nn]*) echo "Aborted" ; return  1 ;;
         esac
     done

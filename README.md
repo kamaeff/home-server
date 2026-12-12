@@ -29,8 +29,7 @@ There are common services:
 - caddy for reverse proxy
 - cloudflared for external public access
 - crowdsec with WAF and CRS rules enabled for protection
-- borg for local backups
-- rclone (with cron) for backing up data to the cloud
+- borg+rclone+cron for local backups and uploading local backups to the cloud
 
 ### one-shot services
 One-shot services are basically scripts (e.g. download and unpack static files for AriaNG to be served by caddy) or heavy programs I rarely use (e.g. Windows VM, MusicBrainz Picard).  
@@ -309,6 +308,14 @@ Use `docker compose pull <image-name>` to pull separate images.
 
 
 ## backups
-Separate services may back up using rclone.  
-App data and file share are backed up to external SSD by borg. 
-`.env` files are not backed up currently. 
+Vaultwarden is backed up by vw-backup service.  
+All the other data (including encrypted .env files) is backed up to external SSD by borg.  
+Rclone also uploads these backups to the cloud.
+
+Manual backup which doesn't get overriden by automatic backups:
+
+```sh
+docker compose stop
+docker compose run --rm backups borg-pin
+docker compose start
+```

@@ -1,0 +1,13 @@
+#!/bin/sh
+
+# Manually run backup to pinned archive
+# Regular backups don't stop services, so data integrity is quesionable
+# With this command it's easy to run manual backups, e.g.:
+# # docker compose stop
+# # docker compose run --rm backups borg-pin
+# # docker compose start
+#
+# these archives get their own prefix so they are not removed by regular `borg prune`
+# that means that some bad archive can't overrite a pinned one
+
+run-job --lock=borg --args=pin /scripts/borg/backup-and-upload.sh

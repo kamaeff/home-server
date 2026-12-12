@@ -1,9 +1,14 @@
 #!/bin/sh
+
 set -e
 
 # https://stackoverflow.com/questions/27771781/how-can-i-access-docker-set-environment-variables-from-a-cron-job
 printenv >> /etc/environment
 
+
+# remove stale lock files
+rm -f ~/.gnupg/*.lock >/dev/null 2>&1 || true
+rm -f ~/.gnupg/public-keys.d/pubring.db.lock >/dev/null 2>&1  || true
 # initialize gpg (idc about keys but gpg requires them just to start even when running symmetric encryption)
 gpg --list-keys
 
@@ -12,10 +17,29 @@ if ! [ -f "/config/rclone/rclone.conf" ]; then
     cp "/rclone.conf.example" "/config/rclone/rclone.conf"
 fi
 
-# allowing to call rclone config
-if [ "$1" == "config" ]; then
-    rclone "$@"
+borg_version="$(borg --version)"
+echo "borg version:"
+echo "$borg_version"
+if [ "${borg_version#borg 1.4}" = "${borg_version}" ]; then
+    echo -e '\e[1;31mUNKNOWN BORG VERSION\e[0m' >&2
+    echo 'CHECK THE RELEASE NOTES'
+    echo 'Version 2 requires migration from 1.4'
+    exit 1
+fi
+
+# allowing to call rclone config and custom commands
+if [ "$1" == "rclone-config" ]; then
+    shift
+    rclone config "$@"
     exit "$?"
+elif [ -f "/scripts/commands/$1" ]; then
+    cmd="/scripts/commands/$1"
+    shift
+    /bin/sh "$cmd" "$@"
+    exit $?
+elif [ "$#" -gt 0 ]; then
+    echo "Unsupported arguments: $@"
+    exit 1
 fi
 
 SRC_CRONTAB=/crontab
@@ -38,15 +62,17 @@ else
 fi
 
 echo "crontab contents:"
-crontab -l
+crontab -l | grep -vE -e '^\s*$' -e '^\s*\#'
 echo
 echo "cron scripts:"
-ls -1 /cron-scripts
+tree /scripts | fgrep -v on-start.sh
+echo
+echo "running on start (contents of /scripts/on-start.sh):"
+grep -vE -e '^\s*$' -e '^\s*\#' /scripts/on-start.sh
+echo
 
-for script_name in /cron-scripts/*.sh; do
-    echo "running ${script_name}"
-    CRON_SCRIPT_RUN_AT_STARTUP=1 /bin/sh "${script_name}"
-done
-
-echo "starting crond with [-l]og level 2 in [-f]oreground"
-exec crond -d 2 -f
+/bin/sh /scripts/on-start.sh
+echo
+echo "starting crond with [-l]og level 6 in [-f]oreground"
+echo
+exec crond -d 6 -f

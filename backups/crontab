@@ -1,0 +1,19 @@
+# wd is 0..6, not 1..7; starting from I don't know what day
+
+# m    h    d    M     wd    command
+*/3    *    *    *     *     run-job --ping="$HC_I_AM_ALIVE" --nostartping true
+
+15     7    *    *     *     run-job --ping="$HC_RCLONE_UPLOAD_VW" /scripts/vw/upload.sh
+
+0      9    *    *     *     run-job --lock=borg /scripts/borg/backup-and-upload.sh
+0      8    *    *     6     run-job --lock=borg /scripts/borg/compact.sh
+
+
+# test jobs
+# *    *    *    *     *     run-job 'run-job --ping=asd --lock=testt "echo Hello from cron test"; run-job --nostartping --ping=dsa --lock=testt "echo Error from cron test" >&2'
+# *    *    *    *     *     run-job --args='asd "dsa asd"' /scripts/testargs.sh
+# *    *    *    *     *     run-job --args='asd "dsa asd"' 'for i; do echo AAAAARG; echo "$i"; done'
+# *    *    *    *     *     run-job 'echo "Hello from cron test"; echo "Error from cron test" >&2'
+# *    *    *    *     *     run-job 'echo "Hello from cron test"; echo "Error from cron test" >&2'
+# *    *    *    *     *     run-job --lock=test 'echo "Hello from cron test"; echo "Error from cron test" >&2'
+# *    *    *    *     *     run-job --lock=test 'echo "Hello from cron test"; echo "Error from cron test" >&2'

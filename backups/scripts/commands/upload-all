@@ -1,0 +1,4 @@
+#!/bin/sh
+
+run-job --ping="$HC_RCLONE_UPLOAD_VW" /scripts/vw/upload.sh
+run-job --lock=borg --ping="$HC_RCLONE_UPLOAD_BORG" /scripts/borg/upload.sh

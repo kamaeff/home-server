@@ -1,0 +1,33 @@
+services:
+  backups:
+    build: ./build
+    container_name: backups
+    restart: on-failure:15
+    init: true
+    volumes:
+      # cron stuff
+      - ./crontab:/crontab:ro
+      - ./scripts:/scripts:ro
+      # borg persistence
+      - ${APP_DATA:?}/borg/config:/root/.config/borg
+      - ${APP_DATA:?}/borg/cache:/root/.cache/borg
+      # rclone persistence
+      - ${APP_DATA:?}/rclone/config/:/config/rclone/
+      # system
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+
+      # data to back up using borg
+      - ${APP_DATA:?}:/app-data:ro
+      - ${FILESHARE_PATH:?}:/fileshare:ro
+      - ${FILESHARE_PATH:?}/.borg:/fileshare/.borg
+      - ${THIS_PATH:?}:/git-repo-with-envs:ro
+
+      # local backups to upload using rclone
+      # note that /borg is not ro because borg needs to write to it
+      - ${APP_DATA:?}/vw/backup:/vaultwarden:ro
+      - ${BACKUP_PATH:?}:/borg
+
+      # bind mounted tmpfs to share locks between main service and manual runs
+      - /tmp/home-server-docker-backups/backups-run-job:/tmp/backups-run-job
+    env_file: backups.env

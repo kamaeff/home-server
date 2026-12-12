@@ -1,11 +1,20 @@
 #!/bin/sh
 
-set -e
+archive_prefix=
+if [ "$1" = 'pin' ]; then
+    archive_prefix='pin'
+fi
+if [ -n "$archive_prefix" ]; then
+    archive_prefix="${archive_prefix}-"
+    echo "Running $0 with archive_prefix=$archive_prefix"
+fi
 
+set -e
+repo='/borg/home-server'
 # list files to be able to redownload easily obtainable stuff without backing up the stuff itself
 tree /fileshare > /fileshare/.borg/.fileshare-tree || echo 'Failed to save fileshare tree; continuing anyway' >&2
 
-borg create -v --stats '/backups/home-server::app-data-{utcnow}' \
+borg create -v --stats "$repo::${archive_prefix}app-data-{utcnow}" \
     --exclude='/app-data/vw' \
     --exclude='/app-data/borg/cache' \
     --exclude='/app-data/transmission' \
@@ -28,7 +37,7 @@ borg create -v --stats '/backups/home-server::app-data-{utcnow}' \
 [ -n "${FILESHARE_SUBPATH_1}" ]
 [ -n "${FILESHARE_SUBPATH_2}" ]
 
-borg create -v --stats '/backups/home-server::fileshare-{utcnow}' \
+borg create -v --stats "$repo::${archive_prefix}fileshare-{utcnow}" \
     --exclude="/fileshare/${FILESHARE_SUBPATH_1}/downloads" \
     --exclude="/fileshare/${FILESHARE_SUBPATH_1}/games" \
     --exclude="/fileshare/${FILESHARE_SUBPATH_1}/music/staging" \
@@ -38,11 +47,9 @@ borg create -v --stats '/backups/home-server::fileshare-{utcnow}' \
     --exclude="/fileshare/share/android-rom" \
     -- /fileshare
 
-borg create -v --stats '/backups/home-server::git-repo-with-envs-{utcnow}' \
+borg create -v --stats "$repo::${archive_prefix}git-repo-with-envs-{utcnow}" \
     -- /git-repo-with-envs
 
-borg prune -v --stats --list --keep-daily=7 --keep-weekly=4 --keep-monthly=3 --glob-archives='app-data-*' /backups/home-server
-borg prune -v --stats --list --keep-daily=7 --keep-weekly=4 --keep-monthly=3 --glob-archives='fileshare-*' /backups/home-server
-borg prune -v --stats --list --keep-daily=7 --keep-weekly=4 --keep-monthly=3 --glob-archives='git-repo-with-envs-*' /backups/home-server
-
-curl -m 10 --retry 5 "${HEALTHCHECKS_URL_BORG_LOCAL_BACKUP}"
+borg prune -v --stats --list --keep-daily=7 --keep-weekly=4 --keep-monthly=3 --glob-archives="$archive_prefix"'app-data-*' "$repo"
+borg prune -v --stats --list --keep-daily=7 --keep-weekly=4 --keep-monthly=3 --glob-archives="$archive_prefix"'fileshare-*' "$repo"
+borg prune -v --stats --list --keep-daily=7 --keep-weekly=4 --keep-monthly=3 --glob-archives="$archive_prefix"'git-repo-with-envs-*' "$repo"

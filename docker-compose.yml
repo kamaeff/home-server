@@ -6,7 +6,7 @@ include:
     env_file: .env
   - path: cloudflared/docker-compose.yml
     env_file: .env
-  - path: rclone/docker-compose.yml
+  - path: backups/docker-compose.yml
     env_file: .env
   # /common services
 
@@ -40,8 +40,6 @@ include:
     env_file:
       - .env
       - ./pihole/.env
-  - path: borg/docker-compose.yml
-    env_file: .env
   - path: scrutiny/docker-compose.yml
     env_file: .env
   - path: miniflux/docker-compose.yml
