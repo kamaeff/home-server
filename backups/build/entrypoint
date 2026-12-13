@@ -5,12 +5,13 @@ set -e
 # https://stackoverflow.com/questions/27771781/how-can-i-access-docker-set-environment-variables-from-a-cron-job
 printenv >> /etc/environment
 
+. /common-functions.sh
 
 # remove stale lock files
 rm -f ~/.gnupg/*.lock >/dev/null 2>&1 || true
 rm -f ~/.gnupg/public-keys.d/pubring.db.lock >/dev/null 2>&1  || true
 # initialize gpg (idc about keys but gpg requires them just to start even when running symmetric encryption)
-gpg --list-keys
+gpg --list-keys > /dev/null
 
 # setting default config if config is not set
 if ! [ -f "/config/rclone/rclone.conf" ]; then
@@ -18,12 +19,12 @@ if ! [ -f "/config/rclone/rclone.conf" ]; then
 fi
 
 borg_version="$(borg --version)"
-echo "borg version:"
-echo "$borg_version"
+einfo "borg version:"
+einfo "$borg_version"
 if [ "${borg_version#borg 1.4}" = "${borg_version}" ]; then
-    echo -e '\e[1;31mUNKNOWN BORG VERSION\e[0m' >&2
-    echo 'CHECK THE RELEASE NOTES'
-    echo 'Version 2 requires migration from 1.4'
+    eerror -e '\e[1;31mUNKNOWN BORG VERSION\e[0m' >&2
+    eerror 'CHECK THE RELEASE NOTES'
+    eerror 'Version 2 requires migration from 1.4'
     exit 1
 fi
 
@@ -38,7 +39,7 @@ elif [ -f "/scripts/commands/$1" ]; then
     /bin/sh "$cmd" "$@"
     exit $?
 elif [ "$#" -gt 0 ]; then
-    echo "Unsupported arguments: $@"
+    eerror "Unsupported arguments: $@"
     exit 1
 fi
 
@@ -50,29 +51,34 @@ function crontab_is_up_to_date {
     local crontab_stat="$(stat -c "%a:%u:%g" "${DST_CRONTAB}")"
 
     # file contents are identical and permissions/owner/group are correct
-    cmp "${SRC_CRONTAB}" "${DST_CRONTAB}" && [ "${crontab_stat}" = "${valid_crontab_stat}" ]
+    cmp "${SRC_CRONTAB}" "${DST_CRONTAB}" >/dev/null 2>&1 && [ "${crontab_stat}" = "${valid_crontab_stat}" ]
 }
 
 if ! crontab_is_up_to_date; then
-    echo "crontab isn't up to date"
-    echo "copying '${SRC_CRONTAB}' into '${DST_CRONTAB}'"
+    einfo "crontab isn't up to date"
+    einfo "copying '${SRC_CRONTAB}' into '${DST_CRONTAB}'"
     crontab "${SRC_CRONTAB}"
 else
-    echo "'${DST_CRONTAB}' is up to date"
+    einfo "'${DST_CRONTAB}' is up to date"
 fi
 
-echo "crontab contents:"
-crontab -l | grep -vE -e '^\s*$' -e '^\s*\#'
-echo
-echo "cron scripts:"
-tree /scripts | fgrep -v on-start.sh
-echo
-echo "running on start (contents of /scripts/on-start.sh):"
-grep -vE -e '^\s*$' -e '^\s*\#' /scripts/on-start.sh
-echo
+einfo "crontab contents:"
+crontab -l | sed -En 's/^/\t/; /^\s*(#|$)/!p' | eachline einfo
+einfo
+einfo "scripts:"
+tree /scripts | sed -En 's/^/\t/p' | eachline einfo
+einfo
+einfo "on-start jobs (contents of /scripts/on-start.sh between ### JOBS_START and ### JOBS_END comments):"
+sed -En '
+    /^### JOBS_START$/,/^### JOBS_END$/{
+        /^### JOBS_END$/q;
+        s/^/\t/;
+        /^\s*(#|$)/!p
+    }' /scripts/on-start.sh | eachline einfo
+einfo
 
-/bin/sh /scripts/on-start.sh
-echo
-echo "starting crond with [-l]og level 6 in [-f]oreground"
-echo
+/bin/sh /scripts/on-start.sh || true
+einfo
+einfo "starting crond with [-d|-l]og level 6 in [-f]oreground"
+einfo
 exec crond -d 6 -f

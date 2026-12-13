@@ -6,7 +6,7 @@
 15     7    *    *     *     run-job --ping="$HC_RCLONE_UPLOAD_VW" /scripts/vw/upload.sh
 
 0      9    *    *     *     run-job --lock=borg /scripts/borg/backup-and-upload.sh
-0      8    *    *     6     run-job --lock=borg /scripts/borg/compact.sh
+0      6    *    *     6     run-job --lock=borg /scripts/borg/compact.sh
 
 
 # test jobs

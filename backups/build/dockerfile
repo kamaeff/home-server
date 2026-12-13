@@ -3,7 +3,7 @@ FROM rclone/rclone:latest
 
 RUN apk add --no-cache curl gpg gpg-agent borgbackup
 
-COPY rclone.conf.example /
+COPY rclone.conf.example common-functions.sh /
 COPY --chmod=0744 entrypoint run-job /bin/
 
 ENTRYPOINT [ "/bin/entrypoint" ]
