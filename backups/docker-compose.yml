@@ -28,6 +28,11 @@ services:
       - ${APP_DATA:?}/vw/backup:/vaultwarden:ro
       - ${BACKUP_PATH:?}:/borg
 
-      # bind mounted tmpfs to share locks between main service and manual runs
+      # bind mount tmpfs instead of ususal tmpfs mount
+      # so one-shots run with `docker compose run` and main service
+      # could share the lock files
       - /tmp/home-server-docker-backups/backups-run-job:/tmp/backups-run-job
+    # keep other /tmp stuff in tmpfs
+    tmpfs:
+      - /tmp
     env_file: backups.env
